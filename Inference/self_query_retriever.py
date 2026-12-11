@@ -1,9 +1,5 @@
-from langchain.chains.query_constructor.base import AttributeInfo
-from langchain.chains.query_constructor.base import StructuredQueryOutputParser, get_query_constructor_prompt
 import ast
-from langchain.schema import HumanMessage, SystemMessage, AIMessage
 import json
-
 
 class KeywordHashing:
     def __init__(self):
@@ -28,6 +24,7 @@ class SelfQueryRetriever(KeywordHashing):
 
 
     def define_metadata_attributes(self):
+        from langchain.chains.query_constructor.base import AttributeInfo
         
         metadata_field_info = [
             AttributeInfo(
@@ -70,6 +67,7 @@ class SelfQueryRetriever(KeywordHashing):
 
 
     def define_query_constructor(self):
+        from langchain.chains.query_constructor.base import StructuredQueryOutputParser, get_query_constructor_prompt
         
         document_content_description = "Different judgements and record of proceedings for the Supreme Court of India"
         
@@ -86,6 +84,7 @@ class SelfQueryRetriever(KeywordHashing):
 
 
     def find_similar_words(self, attribute, keyword):
+        from langchain.schema import HumanMessage, SystemMessage
 
         keyword_hased = super().get_values(attribute, keyword)
         

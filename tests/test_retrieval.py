@@ -1,12 +1,9 @@
-import ast
 import unittest
-from pathlib import Path
-source = ast.parse((Path(__file__).resolve().parents[1]/'Inference/self_query_retriever.py').read_text())
-ns = {}
-exec(compile(ast.Module(body=[n for n in source.body if isinstance(n,ast.ClassDef)], type_ignores=[]),'retriever','exec'), ns)
+from Inference.self_query_retriever import SelfQueryRetriever
+
 class RetrievalTests(unittest.TestCase):
     def setUp(self):
-        self.r = ns['SelfQueryRetriever'](None,[{'idx':1,'Project Year':2020},{'idx':2,'Project Year':2022},{'idx':3,'Project Year':2024},{'idx':4}])
+        self.r = SelfQueryRetriever(None,[{'idx':1,'Project Year':2020},{'idx':2,'Project Year':2022},{'idx':3,'Project Year':2024},{'idx':4}])
     def cond(self, op, value):
         return {'comparator':op,'attribute':'Project Year','value':value}
     def test_comparison_direction(self):
