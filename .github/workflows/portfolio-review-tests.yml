@@ -1,0 +1,19 @@
+name: Portfolio review tests
+on:
+  push:
+    branches: ['review/remaining-tests']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q Inference
+      - run: python -c "import json; from pathlib import Path; p=Path('Inference/prompts.json'); json.loads(p.read_text()); print('Prompt JSON parsed')"
