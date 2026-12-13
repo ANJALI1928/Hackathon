@@ -1,0 +1,29 @@
+name: Portfolio review tests
+on:
+  push:
+    branches: ['review/remaining-tests']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q Inference
+      - run: python -c "import json; from pathlib import Path; p=Path('Inference/prompts.json'); json.loads(p.read_text()); print('Prompt JSON parsed')"
+      - run: python -m pip install -c constraints-ci.txt coverage ruff
+      - run: ruff check --select E9,F63,F7 Inference tests
+      - run: python -m coverage run --source=Inference -m unittest discover -s tests -v
+      - run: python -m coverage report -m
+      - run: python -m pip check
+      - run: python -m pip freeze --all > tested-environment.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-environment
+          path: tested-environment.txt

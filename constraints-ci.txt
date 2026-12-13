@@ -1,0 +1,3 @@
+# Offline test tooling versions observed in successful Linux Python 3.11 CI run 48872138273
+coverage==7.18.0
+ruff==0.17.7

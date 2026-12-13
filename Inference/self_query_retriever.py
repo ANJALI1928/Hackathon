@@ -1,9 +1,5 @@
-from langchain.chains.query_constructor.base import AttributeInfo
-from langchain.chains.query_constructor.base import StructuredQueryOutputParser, get_query_constructor_prompt
 import ast
-from langchain.schema import HumanMessage, SystemMessage, AIMessage
 import json
-
 
 class KeywordHashing:
     def __init__(self):
@@ -13,15 +9,10 @@ class KeywordHashing:
         return hash((key1, key2))
 
     def store_value(self, key1, key2, value):
-        hash_key = self.hash_function(key1, key2)
-        if hash_key in self.data:
-            self.data[hash_key].append(value)
-        else:
-            self.data[hash_key] = [value]
+        self.data[(key1, key2)] = value
 
     def get_values(self, key1, key2):
-        hash_key = self.hash_function(key1, key2)
-        return self.data.get(hash_key, None)
+        return self.data.get((key1, key2))
 
 
 class SelfQueryRetriever(KeywordHashing):
@@ -33,6 +24,7 @@ class SelfQueryRetriever(KeywordHashing):
 
 
     def define_metadata_attributes(self):
+        from langchain.chains.query_constructor.base import AttributeInfo
         
         metadata_field_info = [
             AttributeInfo(
@@ -75,6 +67,7 @@ class SelfQueryRetriever(KeywordHashing):
 
 
     def define_query_constructor(self):
+        from langchain.chains.query_constructor.base import StructuredQueryOutputParser, get_query_constructor_prompt
         
         document_content_description = "Different judgements and record of proceedings for the Supreme Court of India"
         
@@ -91,6 +84,7 @@ class SelfQueryRetriever(KeywordHashing):
 
 
     def find_similar_words(self, attribute, keyword):
+        from langchain.schema import HumanMessage, SystemMessage
 
         keyword_hased = super().get_values(attribute, keyword)
         
@@ -98,7 +92,7 @@ class SelfQueryRetriever(KeywordHashing):
         if keyword_hased==None:
             system_prompt = f"""You will be provided with a keyword. Your task it to find the semantically similar keywords from the below
                                 list mentioned within triple backticks:
-                                '''{list({row[attribute] for row in self.METADATA})}
+                                '''{list({row[attribute] for row in self.METADATA if attribute in row})}
                                 '''
 
                                 You are expected to return the semantically similar keywords, and if no similar keywords are found in the mentioned list, return 'None'.
@@ -109,7 +103,9 @@ class SelfQueryRetriever(KeywordHashing):
 
             try:
                 response = ast.literal_eval(response)
-            except:
+            except (ValueError, SyntaxError):
+                response = []
+            if not isinstance(response, list):
                 response = []
 
             super().store_value(attribute, keyword, response)
@@ -142,41 +138,46 @@ class SelfQueryRetriever(KeywordHashing):
 
 
     def filter_operations(self, condition):
+        comparator, attribute, value = (condition[k] for k in ('comparator', 'attribute', 'value'))
+        tokens = self.find_similar_words(attribute, value) if comparator in ('eq', 'ne') and attribute not in ('Project Year', 'idx') else None
 
-        comparator, attribute, value = condition['comparator'], condition['attribute'], condition['value']
+        def matches(actual):
+            if actual is None or actual == 'None':
+                return False
+            try:
+                if comparator == 'eq': return actual in tokens if tokens is not None else actual == value
+                if comparator == 'ne': return actual not in tokens if tokens is not None else actual != value
+                if comparator == 'gt': return actual > value
+                if comparator == 'gte': return actual >= value
+                if comparator == 'lt': return actual < value
+                if comparator == 'lte': return actual <= value
+                if comparator == 'in': return actual in value
+                if comparator == 'nin': return actual not in value
+                if comparator == 'contain': return value in actual
+                if comparator == 'like': return str(value).casefold() in str(actual).casefold()
+            except (TypeError, ValueError):
+                return False
+            raise ValueError(f'Unsupported comparator: {comparator}')
 
-        if comparator == 'eq':
-            if attribute != 'Project Year':
-                similar_tokens = self.find_similar_words(attribute, value)
-                #print(similar_tokens)
-                return [row['idx'] for row in self.METADATA if row[attribute] in similar_tokens]
-            else:
-                return [row['idx'] for row in self.METADATA if value == row[attribute]]
-                
-        elif comparator == 'ne':
-            if attribute != 'Project Year':
-                client_names = self.find_similar_words(attribute, value)
-                return [row['idx'] for row in self.METADATA if row[attribute] not in client_names]
-            else:
-                return [row['idx'] for row in self.METADATA if value != row[attribute]]
-                
-        elif comparator == 'gt':
-            return [row['idx'] for row in self.METADATA if (row[attribute]!='None') and (value > row[attribute])]
-        elif comparator == 'gte':
-            return [row['idx'] for row in self.METADATA if (row[attribute]!='None') and (value >= row[attribute])]
-        elif comparator == 'lt':
-            return [row['idx'] for row in self.METADATA if (row[attribute]!='None') and (value < row[attribute])]
-        elif comparator == 'lte':
-            return [row['idx'] for row in self.METADATA if (row[attribute]!='None') and (value <= row[attribute])]
-        elif comparator == 'contain':
-            return []
-        elif comparator == 'like':
-            return []
-        elif comparator == 'in':
-            return [row['idx'] for row in self.METADATA if value in row[attribute]]
-        elif comparator == 'nin':
-            return [row['idx'] for row in self.METADATA if value not in row[attribute]]
+        return [row['idx'] for row in self.METADATA if 'idx' in row and matches(row.get(attribute))]
 
+    def evaluate_filter(self, node):
+        if node is None:
+            return set()
+        if 'comparator' in node:
+            return set(self.filter_operations(node))
+        operator = node.get('operator')
+        args = node.get('arguments', [])
+        if not args:
+            raise ValueError('Filter operator requires arguments')
+        sets = [self.evaluate_filter(arg) for arg in args]
+        if operator == 'and':
+            return set.intersection(*sets)
+        if operator == 'or':
+            return set.union(*sets)
+        if operator == 'not' and len(sets) == 1:
+            return {row['idx'] for row in self.METADATA if 'idx' in row} - sets[0]
+        raise ValueError(f'Invalid filter operator: {operator}')
 
     def get_conditoned_index(self, conditions):
         temp_idx, curr_idx = 0, 0
@@ -240,14 +241,4 @@ class SelfQueryRetriever(KeywordHashing):
         filter_criteria = json.loads(response_query.json())
         #print("FILTER: ", filter_criteria)
 
-        conditions = self.structure_filter_conditions(filter_criteria['filter'])
-        conditions = conditions.replace("AND","&").replace("OR","|").replace("NOT","~").strip()
-        #print("CONDITIONS: ", conditions)
-
-        stack = self.get_conditoned_index(conditions)
-        #print("STACK: ", stack)
-        
-        filtered_index = self.evaluate_expression(stack)
-        #print("INDEX: ", filtered_index)
-    
-        return filtered_index
+        return self.evaluate_filter(filter_criteria['filter'])
