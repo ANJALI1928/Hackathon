@@ -2,7 +2,25 @@
 
 A retrieval-augmented generation (RAG) prototype for legal document search and evidence-grounded question answering, developed during a hackathon. It combines a Streamlit interface, FAISS similarity search and metadata-aware filtering.
 
-**Contents:** [Implementation](#implementation) · [Application environment](#application-environment)
+**Contents:** [Architecture](#architecture) · [Implementation](#implementation) · [Application environment](#application-environment)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Authorised legal documents] --> B[Index preparation and embeddings]
+    B --> C[FAISS vector index and metadata]
+    Q[User legal question] --> D[Query interpretation]
+    D --> E[Metadata-aware retrieval]
+    C --> E
+    E --> F[Relevant legal passages]
+    F --> G[Prompt assembly with retrieved context]
+    Q --> G
+    G --> H[LLM response generation]
+    H --> I[Streamlit conversation interface]
+```
+
+The retrieval pipeline combines vector similarity search with metadata comparisons and Boolean filters. Retrieved passages provide context for the generated response. The diagram represents the prototype architecture; end-to-end answer quality has not been independently validated.
 
 ## Implementation
 
