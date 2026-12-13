@@ -1,6 +1,8 @@
-# Legal document retrieval and question answering
+# Legal Document Retrieval and Question Answering
 
-A hackathon prototype for searching legal documents and generating responses grounded in retrieved material. It combines a Streamlit interface, FAISS similarity search and metadata-aware filtering.
+A retrieval-augmented generation (RAG) prototype for legal document search and evidence-grounded question answering, developed during a hackathon. It combines a Streamlit interface, FAISS similarity search and metadata-aware filtering.
+
+**Contents:** [Implementation](#implementation) · [Application environment](#application-environment)
 
 ## Implementation
 
