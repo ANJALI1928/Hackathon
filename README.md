@@ -1,34 +1,25 @@
-# Hackathon — training and inference experiments
+# Legal document retrieval and question answering
 
-This repository groups hackathon implementation artifacts into training and inference components.
+A hackathon prototype for searching legal documents and generating responses grounded in retrieved material. It combines a Streamlit interface, FAISS similarity search and metadata-aware filtering.
 
-## Repository navigation
+## Implementation
 
-### Inference
+| Component | Purpose |
+| --- | --- |
+| [Training/training.ipynb](Training/training.ipynb) | Index preparation experiments |
+| [Inference/Chatbot.py](Inference/Chatbot.py) | Conversation interface, retrieval and response streaming |
+| [Inference/self_query_retriever.py](Inference/self_query_retriever.py) | Metadata comparisons and recursive Boolean filters |
+| [Inference/utils.py](Inference/utils.py) | Vector-store and retrieval utilities |
+| [Inference/prompts.json](Inference/prompts.json) | Prompt configuration |
 
-- `Chatbot.py`
-- `Vectorstore Data`
-- `Vectorstore_FAISS`
-- `__pycache__`
-- `chat_history.json`
-- `config.py`
-- `environment.yml`
-- `pages`
-- `prompts.json`
-- `requirements.txt`
-- `self_query_retriever.py`
-- `static`
-- `test.ipynb`
-- `utils.py`
+The retrieval tests exercise numerical comparisons, Boolean intersections and unions, membership and keyword caching.
 
-### Training
+```bash
+python -m unittest discover -s tests -v
+```
 
-- `training.ipynb`
+## Application environment
 
-## Reproducibility
+The original application uses the dependencies in [Inference/requirements.txt](Inference/requirements.txt) and configuration in [Inference/config.py](Inference/config.py). Full execution requires an authorised document index and the appropriate service configuration. The offline tests do not require API credentials.
 
-Review the configuration and dependencies within each component before execution. Dataset provenance, task definition, evaluation protocol and validated results must be confirmed before publishing performance claims. No end-to-end run has been verified.
-
-## Responsible use
-
-Only share data and model artifacts for which distribution is authorised. Do not include credentials, private records or employer/client material.
+The complete chatbot, cloud storage integration and response quality have not been validated end to end. Do not load untrusted serialized indexes or distribute private legal records. See [artifact hygiene](docs/artifact-hygiene.md) for index handling.
