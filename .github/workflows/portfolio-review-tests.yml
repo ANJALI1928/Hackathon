@@ -1,7 +1,9 @@
 name: Portfolio review tests
 on:
   push:
-    branches: ['review/remaining-tests']
+    branches: ['main', 'review/remaining-tests']
+  pull_request:
+    branches: ['main']
 permissions:
   contents: read
 jobs:
